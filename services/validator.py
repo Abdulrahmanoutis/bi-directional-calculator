@@ -172,6 +172,43 @@ class InputValidator:
             result['error_message'] = 'Unable to detect input type. Please enter a valid number or number words'
         
         return result
+    
+    def is_arithmetic_expression(self, input_value):
+        """
+        Check if input is an arithmetic expression
+        
+        Args:
+            input_value (str): The input to validate
+            
+        Returns:
+            bool: True if arithmetic expression, False otherwise
+        """
+        if not isinstance(input_value, str):
+            return False
+        
+        # Check for math operators
+        math_operators = ['+', '-', '*', '/', '×', '÷', '%', '^', 'plus', 'minus', 
+                         'times', 'multiply', 'divide', 'add', 'subtract']
+        
+        input_lower = input_value.lower()
+        
+        # Check for operators
+        has_operator = False
+        for op in math_operators:
+            if op in input_lower:
+                has_operator = True
+                break
+        
+        if not has_operator:
+            return False
+        
+        # Check if it has at least two operands
+        # Split by operators and count valid parts
+        import re
+        parts = re.split(r'[\+\-\*/]', input_lower)
+        valid_parts = [p.strip() for p in parts if p.strip()]
+        
+        return len(valid_parts) >= 2
 
 
 # Create a singleton instance for easy import

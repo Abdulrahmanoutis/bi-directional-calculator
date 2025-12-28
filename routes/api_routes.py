@@ -8,6 +8,7 @@ import json
 from services.converter import converter
 from services.validator import validator
 from services.spell_checker import spell_checker
+from services.calculator import calculator
 from models.history import history
 
 # Create a Blueprint for API routes
@@ -48,7 +49,12 @@ def convert():
                 'error': 'Input cannot be empty'
             }), 400
         
-        # Step 1: Validate input
+        # Step 1: Check if it's an arithmetic expression
+        if validator.is_arithmetic_expression(user_input):
+            # Handle arithmetic calculation
+            return handle_arithmetic(user_input)
+        
+        # Step 2: Validate input (for non-arithmetic)
         validation_result = validator.validate_and_prepare(user_input)
         
         if not validation_result['valid']:
@@ -60,7 +66,7 @@ def convert():
         cleaned_input = validation_result['cleaned_input']
         detected_type = validation_result['type']
         
-        # Step 2: Apply spell checking if input is text
+        # Step 3: Apply spell checking if input is text
         spell_check_result = None
         corrections_made = []
         
@@ -70,7 +76,7 @@ def convert():
                 cleaned_input = spell_check_result['corrected_text']
                 corrections_made = spell_check_result['corrections']
         
-        # Step 3: Perform conversion
+        # Step 4: Perform conversion
         conversion_result = converter.get_both_representations(cleaned_input, detected_type)
         
         # Check if conversion was successful
@@ -80,7 +86,7 @@ def convert():
                 'error': conversion_result['error']
             }), 400
         
-        # Step 4: Prepare response
+        # Step 5: Prepare response
         response_data = {
             'success': True,
             'input': user_input,
@@ -92,7 +98,7 @@ def convert():
             'corrections': corrections_made
         }
         
-        # Step 5: Save to history
+        # Step 6: Save to history
         try:
             history.add_conversion(
                 input_value=user_input,
@@ -113,6 +119,68 @@ def convert():
         return jsonify({
             'success': False,
             'error': f'An error occurred: {str(e)}'
+        }), 500
+
+
+def handle_arithmetic(user_input):
+    """
+    Handle arithmetic calculation requests
+    
+    Args:
+        user_input (str): Arithmetic expression
+    
+    Returns:
+        JSON response with calculation results
+    """
+    try:
+        # Perform calculation
+        calc_result = calculator.calculate(user_input)
+        
+        if not calc_result['success']:
+            return jsonify({
+                'success': False,
+                'error': calc_result['error']
+            }), 400
+        
+        # Convert result to currency format
+        currency_format = None
+        if isinstance(calc_result['result'], (int, float)):
+            currency_format = converter.format_currency(calc_result['result'])
+        
+        # Save to history
+        try:
+            history.add_conversion(
+                input_value=user_input,
+                input_type='arithmetic',
+                output_value=str(calc_result['result']),
+                output_type='number',
+                currency_format=currency_format,
+                was_corrected=False,
+                corrections=None
+            )
+        except Exception as e:
+            print(f"Error saving arithmetic to history: {e}")
+        
+        # Prepare response
+        response_data = {
+            'success': True,
+            'input': user_input,
+            'input_type': 'arithmetic',
+            'number': calc_result['result'],
+            'words': calc_result['result_words'],
+            'currency': currency_format,
+            'expression': calc_result['expression'],
+            'steps': calc_result.get('steps', []),
+            'was_corrected': False,
+            'corrections': []
+        }
+        
+        return jsonify(response_data), 200
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': f'Arithmetic calculation error: {str(e)}'
         }), 500
 
 
