@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/calculator.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <header class="header">
+            <h1>📜 Conversion History</h1>
+            <p class="subtitle">View all your previous conversions</p>
+            <a href="/" class="back-link">← Back to Calculator</a>
+        </header>
+
+        <!-- History Section -->
+        <main class="history-container">
+            <div class="history-controls">
+                <div class="search-wrapper">
+                    <input type="text" id="searchInput" placeholder="Search conversions..." class="search-input">
+                    <button id="searchBtn" class="search-btn">🔍</button>
+                </div>
+                <div class="filter-controls">
+                    <select id="limitSelect" class="limit-select">
+                        <option value="10">Show 10</option>
+                        <option value="25">Show 25</option>
+                        <option value="50" selected>Show 50</option>
+                        <option value="100">Show 100</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="historyList" class="history-list-full">
+                <div class="loading">Loading history...</div>
+            </div>
+
+            <div id="noResults" class="no-results hidden">
+                <p>No conversions found matching your search.</p>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Final Year Computer Science Project - Intelligent Bidirectional Number-to-Words Calculator</p>
+            <p class="tech-stack">Built with Flask, Python, num2words, word2number & fuzzywuzzy</p>
+        </footer>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/calculator.js') }}"></script>
+    <script>
+        // History page specific JavaScript
+        document.addEventListener('DOMContentLoaded', function() {
+            loadHistory();
+
+            document.getElementById('searchBtn').addEventListener('click', searchHistory);
+            document.getElementById('searchInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchHistory();
+                }
+            });
+            document.getElementById('limitSelect').addEventListener('change', loadHistory);
+        });
+
+        function loadHistory() {
+            const limit = document.getElementById('limitSelect').value;
+            fetch(`/api/history?limit=${limit}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayHistory(data.history);
+                    } else {
+                        showError('Failed to load history');
+                    }
+                })
+                .catch(error => {
+                    showError('Error loading history: ' + error.message);
+                });
+        }
+
+        function searchHistory() {
+            const searchTerm = document.getElementById('searchInput').value.trim();
+            const limit = document.getElementById('limitSelect').value;
+
+            let url = `/api/history?limit=${limit}`;
+            if (searchTerm) {
+                url += `&search=${encodeURIComponent(searchTerm)}`;
+            }
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayHistory(data.history);
+                    } else {
+                        showError('Search failed');
+                    }
+                })
+                .catch(error => {
+                    showError('Error searching history: ' + error.message);
+                });
+        }
+
+        function displayHistory(history) {
+            const historyList = document.getElementById('historyList');
+            const noResults = document.getElementById('noResults');
+
+            if (history.length === 0) {
+                historyList.innerHTML = '<p class="history-empty">No conversion history found.</p>';
+                noResults.classList.add('hidden');
+                return;
+            }
+
+            let html = '';
+            history.forEach(item => {
+                const date = new Date(item.timestamp).toLocaleString();
+                const corrections = item.corrections ? JSON.parse(item.corrections) : [];
+
+                html += `
+                    <div class="history-item">
+                        <div class="history-item-header">
+                            <span class="history-timestamp">${date}</span>
+                            <span class="history-type">${item.input_type} → ${item.output_type}</span>
+                        </div>
+                        <div class="history-content">
+                            <div class="history-input">
+                                <strong>Input:</strong> ${item.input_value}
+                            </div>
+                            <div class="history-output">
+                                <strong>Output:</strong> ${item.output_value}
+                            </div>
+                            ${item.currency_format ? `<div class="history-currency"><strong>Currency:</strong> ${item.currency_format}</div>` : ''}
+                            ${corrections.length > 0 ? `<div class="history-corrections"><strong>Corrections:</strong> ${corrections.map(c => `${c[0]} → ${c[1]}`).join(', ')}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+
+            historyList.innerHTML = html;
+            noResults.classList.add('hidden');
+        }
+
+        function showError(message) {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = `<div class="error-display"><div class="error-icon">⚠️</div><p>${message}</p></div>`;
+        }
+    </script>
+</body>
+</html>

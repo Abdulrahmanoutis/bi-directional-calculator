@@ -1,19 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ title }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/calculator.css') }}">
+</head>
 <body>
-    <div class="App">
-        <header class="App-header">
-            <img src="{{ url_for('static', filename='Octocat.png') }}" class="App-logo" alt="logo" />
-            <p>
-                GitHub Codespaces <span class="heart">♥️</span> Flask
-            </p>
-            <p class="small">
-                Edit <code>templates/index.html</code> and refresh to see your changes!
-            </p>
+    <div class="container">
+        <!-- Header Section -->
+        <header class="header">
+            <h1>🔢 Intelligent Number-to-Words Calculator</h1>
+            <p class="subtitle">Bidirectional Conversion with Nigerian Currency Support</p>
         </header>
-    </div>
-</body>
 
+        <!-- Main Calculator Section -->
+        <main class="calculator-container">
+            <!-- Input Section -->
+            <div class="input-section">
+                <h2>Enter Number or Words</h2>
+                <div class="input-wrapper">
+                    <textarea 
+                        id="userInput" 
+                        class="input-field" 
+                        placeholder="Type a number (e.g., 12345) or words (e.g., twelve thousand three hundred forty-five)..."
+                        rows="3"></textarea>
+                    <button id="clearBtn" class="clear-btn" title="Clear input">✕</button>
+                </div>
+                <div class="input-info">
+                    <span id="inputType" class="input-type">Type: <strong>-</strong></span>
+                    <span id="charCount" class="char-count">0 characters</span>
+                </div>
+            </div>
+
+            <!-- Conversion Status -->
+            <div id="conversionStatus" class="conversion-status hidden">
+                <div class="status-icon">⏳</div>
+                <p>Converting...</p>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="results-section hidden">
+                <!-- Number Result -->
+                <div class="result-card number-result">
+                    <div class="result-header">
+                        <span class="result-icon">🔢</span>
+                        <h3>Numeric Form</h3>
+                    </div>
+                    <div id="numberResult" class="result-value"></div>
+                    <button class="copy-btn" onclick="copyToClipboard('numberResult')">📋 Copy</button>
+                </div>
+
+                <!-- Words Result -->
+                <div class="result-card words-result">
+                    <div class="result-header">
+                        <span class="result-icon">📝</span>
+                        <h3>Word Form</h3>
+                    </div>
+                    <div id="wordsResult" class="result-value"></div>
+                    <button class="copy-btn" onclick="copyToClipboard('wordsResult')">📋 Copy</button>
+                </div>
+
+                <!-- Currency Result -->
+                <div class="result-card currency-result">
+                    <div class="result-header">
+                        <span class="result-icon">{{ currency_symbol }}</span>
+                        <h3>Nigerian Currency</h3>
+                    </div>
+                    <div id="currencyResult" class="result-value"></div>
+                    <button class="copy-btn" onclick="copyToClipboard('currencyResult')">📋 Copy</button>
+                </div>
+            </div>
+
+            <!-- Spelling Corrections Notice -->
+            <div id="correctionsNotice" class="corrections-notice hidden">
+                <div class="notice-header">
+                    <span class="notice-icon">✏️</span>
+                    <strong>Spelling Corrections Applied:</strong>
+                </div>
+                <ul id="correctionsList" class="corrections-list"></ul>
+            </div>
+
+            <!-- Error Display -->
+            <div id="errorDisplay" class="error-display hidden">
+                <div class="error-icon">⚠️</div>
+                <p id="errorMessage"></p>
+            </div>
+        </main>
+
+        <!-- History Section -->
+        <section class="history-section">
+            <div class="history-header">
+                <h2>📜 Recent Conversions</h2>
+                <button id="clearHistoryBtn" class="clear-history-btn">Clear History</button>
+            </div>
+            <div id="historyList" class="history-list">
+                <p class="history-empty">No conversion history yet. Start converting!</p>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Final Year Computer Science Project - Intelligent Bidirectional Number-to-Words Calculator</p>
+            <p class="tech-stack">Built with Flask, Python, num2words, word2number & fuzzywuzzy</p>
+        </footer>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/calculator.js') }}"></script>
+</body>
 </html>
